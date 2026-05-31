@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ decision.title }} - 决策详情</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <nav class="mb-6">
+            <a href="/" class="text-blue-600 hover:underline">&larr; 返回列表</a>
+        </nav>
+
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <div class="flex justify-between items-start mb-4">
+                <h1 class="text-2xl font-bold">{{ decision.title }}</h1>
+                <div>
+                    {% if decision.status == 'pending' %}
+                    <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded text-sm">待处理</span>
+                    {% elif decision.status == 'completed' %}
+                    <span class="bg-green-100 text-green-700 px-3 py-1 rounded text-sm">已完成</span>
+                    {% elif decision.status == 'in_progress' %}
+                    <span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded text-sm">进行中</span>
+                    {% else %}
+                    <span class="bg-gray-100 text-gray-700 px-3 py-1 rounded text-sm">已放弃</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 决策背景 -->
+            <div class="mb-6">
+                <h2 class="text-lg font-semibold text-gray-700 mb-2">决策背景</h2>
+                <p class="text-gray-600">{{ decision.context or '未填写' }}</p>
+            </div>
+
+            <!-- 备选方案 -->
+            <div class="mb-6">
+                <h2 class="text-lg font-semibold text-gray-700 mb-2">备选方案</h2>
+                <div class="space-y-2">
+                    {% for option in decision.options %}
+                    <div class="border rounded p-3 {% if option == decision.chosen_option %}border-green-400 bg-green-50{% endif %}">
+                        <div class="flex justify-between">
+                            <span class="font-medium">{{ option }}</span>
+                            {% if option == decision.chosen_option %}
+                            <span class="text-green-600 text-sm">已选择</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if not decision.options %}
+                <p class="text-gray-400">无备选方案记录</p>
+                {% endif %}
+            </div>
+
+            <!-- 决策信息 -->
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div>
+                    <h3 class="text-sm text-gray-500">决策者</h3>
+                    <p class="font-medium">{{ decision.decision_maker or '未知' }}</p>
+                </div>
+                <div>
+                    <h3 class="text-sm text-gray-500">决策时间</h3>
+                    <p class="font-medium">{{ decision.decided_at or decision.created_at[:10] }}</p>
+                </div>
+                <div>
+                    <h3 class="text-sm text-gray-500">预期结果</h3>
+                    <p class="text-gray-600">{{ decision.expected_outcome or '未记录' }}</p>
+                </div>
+                <div>
+                    <h3 class="text-sm text-gray-500">实际结果</h3>
+                    <p class="text-gray-600">{{ decision.actual_outcome or '尚未复盘' }}</p>
+                </div>
+            </div>
+
+            <!-- 复盘信息 -->
+            {% if decision.review_notes %}
+            <div class="border-t pt-4 mb-6">
+                <h2 class="text-lg font-semibold text-gray-700 mb-2">复盘记录</h2>
+                <div class="bg-gray-50 rounded p-4">
+                    {% if decision.quality_score %}
+                    <div class="mb-2">
+                        <span class="text-sm text-gray-500">决策质量评分：</span>
+                        <span class="text-xl font-bold text-blue-600">{{ decision.quality_score }}/10</span>
+                    </div>
+                    {% endif %}
+                    <div class="mb-2">
+                        <span class="text-sm text-gray-500">复盘笔记：</span>
+                        <p class="text-gray-700">{{ decision.review_notes }}</p>
+                    </div>
+                    {% if decision.lessons_learned %}
+                    <div>
+                        <span class="text-sm text-gray-500">经验教训：</span>
+                        <p class="text-gray-700">{{ decision.lessons_learned }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- 操作按钮 -->
+            <div class="flex gap-2 border-t pt-4">
+                {% if decision.status != 'completed' %}
+                <a href="/decision/{{ decision.id }}/review"
+                    class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm transition">
+                    进行复盘
+                </a>
+                {% endif %}
+                <form action="/decision/{{ decision.id }}/delete" method="POST" class="inline"
+                      onsubmit="return confirm('确定删除这条决策记录？')">
+                    <button type="submit"
+                        class="bg-red-100 hover:bg-red-200 text-red-700 px-4 py-2 rounded text-sm transition">
+                        删除
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 元数据 -->
+        <div class="text-xs text-gray-400">
+            <span>创建时间: {{ decision.created_at }}</span>
+            {% if decision.reviewed_at %}
+            <span class="ml-4">复盘时间: {{ decision.reviewed_at }}</span>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

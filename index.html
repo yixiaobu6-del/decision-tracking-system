@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>决策记录追踪系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 font-sans">
+    <nav class="bg-teal-700 text-white p-4 shadow-lg">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
+            <h1 class="text-xl font-bold"><i class="fa fa-balance-scale mr-2"></i>决策记录追踪系统</h1>
+            <div class="space-x-4 text-sm">
+                <button onclick="showTab('list')" class="tab-btn px-3 py-1 rounded bg-teal-500">决策列表</button>
+                <button onclick="showTab('add')" class="tab-btn px-3 py-1 rounded hover:bg-teal-500"><i class="fa fa-plus"></i> 新增决策</button>
+                <button onclick="showTab('template')" class="tab-btn px-3 py-1 rounded hover:bg-teal-500"><i class="fa fa-file-text-o"></i> 模板库</button>
+                <button onclick="showTab('chain')" class="tab-btn px-3 py-1 rounded hover:bg-teal-500"><i class="fa fa-link"></i> 决策链</button>
+                <button onclick="showTab('stats')" class="tab-btn px-3 py-1 rounded hover:bg-teal-500">统计面板</button>
+                <button onclick="showTab('export')" class="tab-btn px-3 py-1 rounded hover:bg-teal-500"><i class="fa fa-download"></i> 导出</button>
+            </div>
+        </div>
+    </nav>
+    <div class="max-w-6xl mx-auto p-4">
+        <!-- 决策列表 -->
+        <div id="tab-list" class="tab-content">
+            <div class="flex flex-wrap gap-2 mb-4">
+                <select id="statusFilter" onchange="renderList()" class="border rounded p-2 text-sm">
+                    <option value="all">全部状态</option>
+                    <option value="进行中">进行中</option>
+                    <option value="已完成">已完成</option>
+                    <option value="已取消">已取消</option>
+                </select>
+                <input type="text" id="searchDecision" oninput="renderList()" class="border rounded p-2 text-sm flex-1 max-w-xs" placeholder="搜索决策标题...">
+                <button onclick="clearDecisions()" class="bg-red-500 text-white px-4 py-2 rounded text-sm hover:bg-red-600"><i class="fa fa-trash mr-1"></i>清空</button>
+            </div>
+            <div id="decisionList" class="space-y-3"></div>
+        </div>
+
+        <!-- 新增决策 -->
+        <div id="tab-add" class="tab-content hidden">
+            <div class="max-w-3xl mx-auto">
+                <div class="bg-white rounded-xl shadow p-6">
+                    <h3 class="font-bold mb-4"><i class="fa fa-plus-circle mr-2 text-teal-600"></i>记录新决策</h3>
+                    <div class="space-y-4">
+                        <div class="flex gap-2">
+                            <div class="flex-1"><label class="block text-sm text-gray-600 mb-1">决策标题 *</label><input type="text" id="decTitle" class="w-full border rounded p-2" placeholder="如：是否采用微服务架构"></div>
+                            <div><label class="block text-sm text-gray-600 mb-1">决策类型</label><select id="decType" class="border rounded p-2"><option value="通用">通用</option><option value="技术选型">技术选型</option><option value="招聘">招聘</option><option value="预算">预算</option><option value="产品方向">产品方向</option><option value="运营策略">运营策略</option></select></div>
+                        </div>
+                        <div><label class="block text-sm text-gray-600 mb-1">决策日期</label><input type="date" id="decDate" class="w-full border rounded p-2"></div>
+                        <div class="p-4 bg-blue-50 rounded-lg border-l-4 border-blue-500"><label class="block text-sm font-medium text-blue-700 mb-1"><i class="fa fa-question-circle mr-1"></i>背景（Why）— 为什么要做这个决策？</label><textarea id="decWhy" rows="2" class="w-full border rounded p-2 text-sm" placeholder="描述决策的背景、触发原因和上下文..."></textarea></div>
+                        <div class="p-4 bg-green-50 rounded-lg border-l-4 border-green-500"><label class="block text-sm font-medium text-green-700 mb-1"><i class="fa fa-list-alt mr-1"></i>方案（What）— 选择了什么方案？</label><textarea id="decWhat" rows="3" class="w-full border rounded p-2 text-sm" placeholder="描述最终选择的方案及其关键内容..."></textarea></div>
+                        <div class="p-4 bg-amber-50 rounded-lg border-l-4 border-amber-500"><label class="block text-sm font-medium text-amber-700 mb-1"><i class="fa fa-cogs mr-1"></i>执行（How）— 如何执行？</label><textarea id="decHow" rows="2" class="w-full border rounded p-2 text-sm" placeholder="描述执行计划、责任人、时间节点..."></textarea></div>
+                        <div class="p-4 bg-purple-50 rounded-lg border-l-4 border-purple-500"><label class="block text-sm font-medium text-purple-700 mb-1"><i class="fa fa-line-chart mr-1"></i>预期结果</label><textarea id="decExpected" rows="2" class="w-full border rounded p-2 text-sm" placeholder="预期达到的效果或KPI指标..."></textarea></div>
+                        <div class="grid grid-cols-3 gap-4">
+                            <div><label class="block text-sm text-gray-600 mb-1">决策周期（天）</label><input type="number" id="decCycle" class="w-full border rounded p-2" value="14" min="1"></div>
+                            <div><label class="block text-sm text-gray-600 mb-1">状态</label><select id="decStatus" class="w-full border rounded p-2"><option value="进行中">进行中</option><option value="已完成">已完成</option><option value="已取消">已取消</option></select></div>
+                            <div><label class="block text-sm text-gray-600 mb-1">关联决策（可选）</label><select id="decParent" class="w-full border rounded p-2"><option value="">不关联</option></select></div>
+                        </div>
+                        <button onclick="addDecision()" class="w-full bg-teal-600 text-white py-3 rounded-lg hover:bg-teal-700"><i class="fa fa-save mr-2"></i>保存决策</button>
+                    </div>
+                </div>
+                <!-- 决策质量回溯 -->
+                <div class="bg-white rounded-xl shadow p-6 mt-6">
+                    <h3 class="font-bold mb-4"><i class="fa fa-star mr-2 text-teal-600"></i>决策质量回溯评分</h3>
+                    <p class="text-sm text-gray-500 mb-3">选择已完成决策，对比预期与实际结果</p>
+                    <div class="space-y-3">
+                        <div><label class="block text-sm text-gray-600 mb-1">选择决策</label><select id="reviewSelect" class="w-full border rounded p-2 text-sm"></select></div>
+                        <div><label class="block text-sm text-gray-600 mb-1">评分（1-5）</label><div class="flex gap-2" id="scoreStars">${[1,2,3,4,5].map(s => `<button onclick="setReviewScore(${s})" class="star-btn w-10 h-10 rounded-full border text-lg hover:bg-teal-100" data-score="${s}">${s}</button>`).join('')}</div></div>
+                        <div><label class="block text-sm text-gray-600 mb-1">实际结果</label><textarea id="reviewResult" rows="2" class="w-full border rounded p-2 text-sm" placeholder="实际结果与预期对比..."></textarea></div>
+                        <button onclick="submitReview()" class="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700"><i class="fa fa-check mr-2"></i>提交回溯评分</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 模板库 -->
+        <div id="tab-template" class="tab-content hidden">
+            <div class="bg-white rounded-xl shadow p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold"><i class="fa fa-file-text-o mr-2 text-teal-600"></i>决策模板库</h3>
+                    <button onclick="showAddTemplate()" class="bg-emerald-600 text-white px-3 py-1.5 rounded text-xs hover:bg-emerald-700"><i class="fa fa-plus mr-1"></i>新增模板</button>
+                </div>
+                <p class="text-sm text-gray-500 mb-4">选择模板一键填充决策表单，快速记录常见场景的决策。</p>
+                <div id="templateGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+            <!-- 新增模板表单 -->
+            <div id="addTemplatePanel" class="hidden mt-4 bg-white rounded-xl shadow p-6 max-w-2xl mx-auto">
+                <div class="flex items-center justify-between mb-4"><h3 class="font-bold text-sm"><i class="fa fa-plus-circle mr-2 text-emerald-600"></i>新增决策模板</h3><button onclick="cancelAddTemplate()" class="text-gray-400 hover:text-gray-600"><i class="fa fa-times"></i></button></div>
+                <div class="space-y-3">
+                    <div><label class="block text-xs text-gray-500 mb-1">模板名称</label><input type="text" id="newTplName" class="w-full border rounded p-2 text-sm" placeholder="如：技术选型决策"></div>
+                    <div><label class="block text-xs text-gray-500 mb-1">决策类型</label><select id="newTplType" class="w-full border rounded p-2 text-sm"><option value="通用">通用</option><option value="技术选型">技术选型</option><option value="招聘">招聘</option><option value="预算">预算</option><option value="产品方向">产品方向</option><option value="运营策略">运营策略</option></select></div>
+                    <div><label class="block text-xs text-gray-500 mb-1">背景模板（Why）</label><textarea id="newTplWhy" rows="2" class="w-full border rounded p-2 text-sm" placeholder="决策背景的描述模板..."></textarea></div>
+                    <div><label class="block text-xs text-gray-500 mb-1">方案模板（What）</label><textarea id="newTplWhat" rows="3" class="w-full border rounded p-2 text-sm" placeholder="方案框架..."></textarea></div>
+                    <div><label class="block text-xs text-gray-500 mb-1">执行模板（How）</label><textarea id="newTplHow" rows="2" class="w-full border rounded p-2 text-sm" placeholder="执行计划模板..."></textarea></div>
+                    <div><label class="block text-xs text-gray-500 mb-1">预期结果模板</label><textarea id="newTplExpected" rows="2" class="w-full border rounded p-2 text-sm" placeholder="预期效果模板..."></textarea></div>
+                    <div><label class="block text-xs text-gray-500 mb-1">默认周期（天）</label><input type="number" id="newTplCycle" class="w-full border rounded p-2 text-sm" value="14"></div>
+                </div>
+                <button onclick="saveTemplate()" class="w-full bg-emerald-600 text-white py-2 rounded text-sm hover:bg-emerald-700 mt-4"><i class="fa fa-save mr-1"></i>保存模板</button>
+            </div>
+        </div>
+
+        <!-- 决策链视图 -->
+        <div id="tab-chain" class="tab-content hidden">
+            <div class="bg-white rounded-xl shadow p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold"><i class="fa fa-link mr-2 text-teal-600"></i>决策关联链</h3>
+                    <div class="flex gap-2">
+                        <button onclick="renderChain()" class="bg-teal-600 text-white px-3 py-1.5 rounded text-xs hover:bg-teal-700"><i class="fa fa-refresh mr-1"></i>刷新</button>
+                        <button onclick="exportChain()" class="bg-gray-200 text-gray-700 px-3 py-1.5 rounded text-xs hover:bg-gray-300"><i class="fa fa-download mr-1"></i>导出决策链</button>
+                    </div>
+                </div>
+                <p class="text-sm text-gray-500 mb-4">查看决策之间的依赖关系，了解每个决策的上下游影响。</p>
+                <div id="chainView" class="space-y-4">
+                    <div class="text-center text-gray-400 py-10"><i class="fa fa-link text-4xl mb-3 block text-gray-300"></i><p>暂无关联决策</p><p class="text-xs mt-2">新增决策时选择关联决策即可建立决策链</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 统计面板 -->
+        <div id="tab-stats" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-xl shadow p-6">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6" id="statsCards"></div>
+                    <h4 class="font-bold text-sm mb-3"><i class="fa fa-bar-chart mr-1 text-teal-600"></i>决策状态分布</h4>
+                    <div class="flex gap-1 h-6 rounded overflow-hidden" id="statusBar"></div>
+                    <div class="mt-6 pt-4 border-t border-gray-200">
+                        <div class="flex items-center justify-between mb-3"><h4 class="font-bold text-sm"><i class="fa fa-calendar mr-1 text-teal-600"></i>回顾日历</h4><div class="flex items-center gap-3 text-xs text-gray-500"><span><span class="inline-block w-2.5 h-2.5 rounded-full bg-blue-500 mr-1"></span>有决策</span><span><span class="inline-block w-2.5 h-2.5 rounded-full bg-red-500 mr-1"></span>需回顾</span></div></div>
+                        <div id="calendarView" class="text-sm"></div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl shadow p-6">
+                    <h4 class="font-bold mb-3"><i class="fa fa-list mr-1 text-teal-600"></i>最近决策</h4>
+                    <div id="recentDecisions" class="space-y-2"></div>
+                    <div class="mt-6 pt-4 border-t border-gray-200">
+                        <div class="flex items-center justify-between mb-3"><h4 class="font-bold text-sm"><i class="fa fa-bell mr-1 text-teal-600"></i>回顾提醒</h4><label class="flex items-center gap-1 text-xs cursor-pointer"><span class="text-gray-500">通知</span><input type="checkbox" id="reminderToggle" onchange="toggleReminder()" class="sr-only peer"><span class="w-8 h-4 bg-gray-300 rounded-full peer-checked:bg-teal-500 relative inline-block transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3 after:h-3 after:bg-white after:rounded-full after:transition-all peer-checked:after:translate-x-4 cursor-pointer"></span></label></div>
+                        <div id="reminderStatus" class="text-sm text-gray-600"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 导出 -->
+        <div id="tab-export" class="tab-content hidden">
+            <div class="max-w-3xl mx-auto">
+                <div class="bg-white rounded-xl shadow p-6">
+                    <div class="flex items-center justify-between mb-4"><h3 class="font-bold"><i class="fa fa-file-text-o mr-2 text-teal-600"></i>决策日志 Markdown</h3><button onclick="copyExport()" class="bg-teal-600 text-white px-4 py-2 rounded text-sm hover:bg-teal-700"><i class="fa fa-copy mr-1"></i>复制</button></div>
+                    <pre id="exportPreview" class="bg-gray-50 p-4 rounded text-sm whitespace-pre-wrap font-mono text-gray-700 max-h-96 overflow-y-auto"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let decisions = JSON.parse(localStorage.getItem('decisions') || '[]');
+        let reviewScore = 0;
+        // 决策模板
+        let templates = JSON.parse(localStorage.getItem('decisionTemplates') || 'null') || getDefaultTemplates();
+
+        function getDefaultTemplates() {
+            return [
+                { id: 1, name: '技术选型决策', type: '技术选型', cycle: 21,
+                  why: '当前技术栈在[性能/可维护性/可扩展性]方面遇到瓶颈，需要评估是否切换到[新技术名称]。',
+                  what: '方案一：[方案A名称] - [简要说明]\n方案二：[方案B名称] - [简要说明]\n推荐方案：[方案] - 理由：[理由]',
+                  how: '1. POC验证（1周）\n2. 性能基准测试\n3. 团队培训计划\n4. 灰度切换方案',
+                  expected: '性能提升[X]%，维护成本降低[X]%，团队开发效率提升[X]%' },
+                { id: 2, name: '招聘决策', type: '招聘', cycle: 30,
+                  why: '[部门]因[业务扩张/人员流失]需要招聘[岗位]，当前团队负载已超[X]%，需要补充人力。',
+                  what: '招聘岗位：[职位名称]\n级别：[P6-P8/等]\n核心要求：\n1. [技能要求1]\n2. [技能要求2]\n3. [经验要求]',
+                  how: '1. 发布JD（第1周）\n2. 简历筛选（第1-2周）\n3. 技术面试（第2-3周）\n4. HR面试与Offer（第3-4周）',
+                  expected: '4周内完成招聘，新员工入职后团队产能提升[X]%' },
+                { id: 3, name: '预算审批决策', type: '预算', cycle: 14,
+                  why: '[部门]提交了[Q1/Q2/Q3/Q4]季度预算申请，总额[X]万元，主要用于[用途描述]。',
+                  what: '总预算：[X]万元\n其中：\n- 人力成本：[X]万元\n- 技术投入：[X]万元\n- 市场费用：[X]万元\n- 其他：[X]万元',
+                  how: '1. 财务审核预算合理性\n2. 与业务目标对齐确认\n3. 管理层审批\n4. 预算分解到月度',
+                  expected: '预算控制在年度总预算的[X]%以内，ROI预计达到[X]%' },
+                { id: 4, name: '产品方向决策', type: '产品方向', cycle: 30,
+                  why: '当前产品在[市场表现/用户增长/竞品压力]方面面临挑战，需要决定[Q1-Q4]的产品方向和优先级。',
+                  what: '核心方向：[方向名称]\n优先级排序：\nP0: [最关键功能]\nP1: [重要功能]\nP2: [优化功能]',
+                  how: '1. 用户调研与数据分析（第1周）\n2. 确定Roadmap（第2周）\n3. 技术评审（第2-3周）\n4. 启动开发（第4周）',
+                  expected: '核心指标提升[X]%，用户满意度提升[X]%' },
+                { id: 5, name: '运营策略决策', type: '运营策略', cycle: 14,
+                  why: '为达成[季度/年度]增长目标，需要制定新的运营策略。当前[核心指标]表现[低于/高于]预期。',
+                  what: '策略方向：\n1. [策略1名称] - [简要说明]\n2. [策略2名称] - [简要说明]\n3. [策略3名称] - [简要说明]',
+                  how: '1. 目标拆解到各渠道\n2. 资源配置方案\n3. A/B测试计划\n4. 数据监控体系搭建',
+                  expected: '[核心指标]提升[X]%，获客成本降低[X]%，用户留存提升[X]%' }
+            ];
+        }
+
+        function save() { localStorage.setItem('decisions', JSON.stringify(decisions)); }
+        function saveTemplates() { localStorage.setItem('decisionTemplates', JSON.stringify(templates)); }
+
+        function showTab(name) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.className = 'tab-btn px-3 py-1 rounded hover:bg-teal-500');
+            document.getElementById('tab-' + name).classList.remove('hidden');
+            if (name === 'list') renderList();
+            if (name === 'stats') renderStats();
+            if (name === 'export') renderExport();
+            if (name === 'add') { populateReviewSelect(); populateParentSelect(); }
+            if (name === 'template') renderTemplates();
+            if (name === 'chain') renderChain();
+        }
+
+        // ============================================================
+        // 模板库
+        // ============================================================
+        function renderTemplates() {
+            const grid = document.getElementById('templateGrid');
+            const typeColors = { '通用': 'bg-gray-100 text-gray-600', '技术选型': 'bg-blue-100 text-blue-700', '招聘': 'bg-green-100 text-green-700', '预算': 'bg-amber-100 text-amber-700', '产品方向': 'bg-purple-100 text-purple-700', '运营策略': 'bg-rose-100 text-rose-700' };
+            grid.innerHTML = templates.map((t, i) => `<div class="p-4 bg-white border border-gray-200 rounded-xl hover:shadow-md transition-shadow">
+                <div class="flex items-start justify-between mb-2">
+                    <h4 class="font-medium text-sm">${t.name}</h4>
+                    <span class="text-xs px-2 py-0.5 rounded-full ${typeColors[t.type] || 'bg-gray-100'}">${t.type}</span>
+                </div>
+                <p class="text-xs text-gray-500 mb-2 line-clamp-2">${(t.why || '').slice(0, 60)}...</p>
+                <div class="flex gap-2">
+                    <button onclick="applyTemplate(${i})" class="bg-teal-600 text-white px-3 py-1 rounded text-xs hover:bg-teal-700 flex-1"><i class="fa fa-check mr-1"></i>使用此模板</button>
+                    <button onclick="editTemplate(${i})" class="text-gray-400 hover:text-gray-600 text-xs"><i class="fa fa-edit"></i></button>
+                    <button onclick="deleteTemplate(${i})" class="text-red-400 hover:text-red-600 text-xs"><i class="fa fa-trash"></i></button>
+                </div>
+            </div>`).join('') || '<div class="col-span-3 text-center text-gray-400 py-10">暂无模板</div>';
+        }
+
+        function applyTemplate(idx) {
+            const t = templates[idx];
+            if (!t) return;
+            document.getElementById('decTitle').value = t.name + ' - ';
+            document.getElementById('decType').value = t.type;
+            document.getElementById('decWhy').value = t.why || '';
+            document.getElementById('decWhat').value = t.what || '';
+            document.getElementById('decHow').value = t.how || '';
+            document.getElementById('decExpected').value = t.expected || '';
+            document.getElementById('decCycle').value = t.cycle || 14;
+            showTab('add');
+            addToast(`已应用模板: ${t.name}`);
+        }
+
+        function showAddTemplate() { document.getElementById('addTemplatePanel').classList.remove('hidden'); }
+        function cancelAddTemplate() { document.getElementById('addTemplatePanel').classList.add('hidden'); }
+
+        function saveTemplate() {
+            const name = document.getElementById('newTplName').value.trim();
+            const type = document.getElementById('newTplType').value;
+            const why = document.getElementById('newTplWhy').value.trim();
+            const what = document.getElementById('newTplWhat').value.trim();
+            const how = document.getElementById('newTplHow').value.trim();
+            const expected = document.getElementById('newTplExpected').value.trim();
+            const cycle = parseInt(document.getElementById('newTplCycle').value) || 14;
+            if (!name) { alert('请输入模板名称'); return; }
+            templates.push({ id: Date.now(), name, type, why, what, how, expected, cycle });
+            saveTemplates();
+            document.getElementById('newTplName').value = ''; document.getElementById('newTplWhy').value = ''; document.getElementById('newTplWhat').value = ''; document.getElementById('newTplHow').value = ''; document.getElementById('newTplExpected').value = '';
+            cancelAddTemplate(); renderTemplates(); addToast('模板已保存');
+        }
+
+        function editTemplate(idx) {
+            const t = templates[idx]; if (!t) return;
+            document.getElementById('newTplName').value = t.name; document.getElementById('newTplType').value = t.type;
+            document.getElementById('newTplWhy').value = t.why || ''; document.getElementById('newTplWhat').value = t.what || '';
+            document.getElementById('newTplHow').value = t.how || ''; document.getElementById('newTplExpected').value = t.expected || '';
+            document.getElementById('newTplCycle').value = t.cycle || 14;
+            templates.splice(idx, 1); saveTemplates();
+            document.getElementById('addTemplatePanel').classList.remove('hidden');
+        }
+
+        function deleteTemplate(idx) { if (!confirm('确定删除该模板？')) return; templates.splice(idx, 1); saveTemplates(); renderTemplates(); }
+
+        // ============================================================
+        // 决策关联
+        // ============================================================
+        function populateParentSelect() {
+            const sel = document.getElementById('decParent');
+            const filtered = decisions.filter(d => d.status !== '已取消');
+            sel.innerHTML = '<option value="">不关联</option>' + filtered.map(d => `<option value="${d.id}">${d.title}</option>`).join('');
+        }
+
+        function addDecision() {
+            const title = document.getElementById('decTitle').value.trim();
+            const date = document.getElementById('decDate').value || new Date().toISOString().slice(0, 10);
+            const type = document.getElementById('decType').value;
+            const why = document.getElementById('decWhy').value.trim();
+            const what = document.getElementById('decWhat').value.trim();
+            const how = document.getElementById('decHow').value.trim();
+            const expected = document.getElementById('decExpected').value.trim();
+            const cycle = parseInt(document.getElementById('decCycle').value) || 14;
+            const status = document.getElementById('decStatus').value;
+            const parentId = document.getElementById('decParent').value;
+            if (!title || !what) { alert('请至少填写决策标题和方案内容'); return; }
+            decisions.push({
+                id: Date.now(), title, date, type, why, what, how, expected, cycle, status,
+                parentId: parentId || null,
+                children: [],
+                reviewScore: null, reviewResult: '',
+                createdAt: new Date().toISOString()
+            });
+            save();
+            document.getElementById('decTitle').value = ''; document.getElementById('decWhy').value = ''; document.getElementById('decWhat').value = ''; document.getElementById('decHow').value = ''; document.getElementById('decExpected').value = '';
+            addToast('决策已保存');
+            showTab('list'); renderList();
+        }
+
+        function getChainTree() {
+            const roots = decisions.filter(d => !d.parentId);
+            const map = {};
+            decisions.forEach(d => { map[d.id] = d; d.children = []; });
+            decisions.forEach(d => { if (d.parentId && map[d.parentId]) map[d.parentId].children.push(d); });
+            return roots;
+        }
+
+        function renderChain() {
+            const roots = getChainTree();
+            const container = document.getElementById('chainView');
+            if (roots.length === 0 || decisions.length === 0) {
+                container.innerHTML = '<div class="text-center text-gray-400 py-10"><i class="fa fa-link text-4xl mb-3 block text-gray-300"></i><p>暂无关联决策</p><p class="text-xs mt-2">新增决策时选择关联决策即可建立决策链</p></div>';
+                return;
+            }
+            let html = '';
+            function renderNode(d, depth) {
+                const colorMap = { '进行中': 'border-blue-400 bg-blue-50', '已完成': 'border-green-400 bg-green-50', '已取消': 'border-gray-400 bg-gray-50' };
+                const scoreBadge = d.reviewScore ? `<span class="ml-1 text-xs ${d.reviewScore >= 4 ? 'text-green-600' : 'text-yellow-600'}">[${d.reviewScore}分]</span>` : '';
+                html += `<div class="ml-${Math.min(depth * 6, 12)} relative">
+                    <div class="flex items-start gap-2 mb-2">
+                        ${depth > 0 ? '<div class="w-4 border-l-2 border-b-2 border-teal-300 h-4 mt-2 flex-shrink-0 rounded-bl"></div>' : ''}
+                        <div class="flex-1 p-3 rounded-lg border-l-4 ${colorMap[d.status] || 'border-gray-200 bg-white'}">
+                            <div class="flex items-center justify-between">
+                                <div><span class="font-medium text-sm">${d.title}</span>${scoreBadge}<span class="text-xs text-gray-400 ml-2">${d.type} | ${d.date}</span></div>
+                                <span class="text-xs px-2 py-0.5 rounded-full ${d.status === '已完成' ? 'bg-green-100 text-green-700' : d.status === '进行中' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}">${d.status}</span>
+                            </div>
+                            <div class="text-xs text-gray-500 mt-1">${(d.what || '').slice(0, 80)}${(d.what || '').length > 80 ? '...' : ''}</div>
+                        </div>
+                    </div>
+                </div>`;
+                (d.children || []).forEach(child => renderNode(child, depth + 1));
+            }
+            roots.forEach(r => renderNode(r, 0));
+            if (!html) html = '<div class="text-center text-gray-400 py-10">暂无关联决策</div>';
+            container.innerHTML = html;
+        }
+
+        function exportChain() {
+            let md = '# 决策关联链\n\n';
+            function writeNode(d, depth) {
+                md += `${'  '.repeat(depth)}- ${d.title} (${d.status}, ${d.date})${d.reviewScore ? ` [评分:${d.reviewScore}/5]` : ''}\n`;
+                (d.children || []).forEach(child => writeNode(child, depth + 1));
+            }
+            const roots = getChainTree();
+            roots.forEach(r => writeNode(r, 0));
+            copyToClipboard(md, '决策链已复制');
+        }
+
+        function renderList() {
+            const filter = document.getElementById('statusFilter').value;
+            const search = document.getElementById('searchDecision').value.toLowerCase();
+            let filtered = decisions;
+            if (filter !== 'all') filtered = filtered.filter(d => d.status === filter);
+            if (search) filtered = filtered.filter(d => d.title.toLowerCase().includes(search));
+            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+            const list = document.getElementById('decisionList');
+            if (filtered.length === 0) { list.innerHTML = '<div class="text-center text-gray-400 py-10">暂无决策记录</div>'; return; }
+            list.innerHTML = filtered.map(d => {
+                const colorMap = { '进行中': 'border-blue-500 bg-blue-50', '已完成': 'border-green-500 bg-green-50', '已取消': 'border-gray-400 bg-gray-50' };
+                const scoreBadge = d.reviewScore ? `<span class="ml-2 text-xs ${d.reviewScore >= 4 ? 'text-green-600' : d.reviewScore >= 3 ? 'text-yellow-600' : 'text-red-600'}">评分: ${d.reviewScore}/5</span>` : '';
+                const typeBadge = d.type ? `<span class="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 ml-1">${d.type}</span>` : '';
+                const parentLink = d.parentId ? decisions.find(x => x.id === parseInt(d.parentId)) : null;
+                const parentHtml = parentLink ? `<div class="text-xs text-teal-600 mt-1"><i class="fa fa-link mr-1"></i>关联: ${parentLink.title}</div>` : '';
+                return `<div class="p-4 rounded-lg border-l-4 ${colorMap[d.status] || 'border-gray-200 bg-white'}">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <div class="font-medium text-sm">${d.title} ${scoreBadge} ${typeBadge}</div>
+                            <div class="text-xs text-gray-500 mt-1">${d.date} | ${d.status} | 周期 ${d.cycle}天</div>
+                            ${d.why ? `<div class="text-xs text-gray-600 mt-1"><span class="text-blue-500">背景：</span>${d.why}</div>` : ''}
+                            ${d.what ? `<div class="text-xs text-gray-600 mt-1"><span class="text-green-500">方案：</span>${d.what}</div>` : ''}
+                            ${d.reviewResult ? `<div class="text-xs text-gray-600 mt-1"><span class="text-purple-500">回溯：</span>${d.reviewResult}</div>` : ''}
+                            ${parentHtml}
+                        </div>
+                        <div class="flex gap-1 ml-2">
+                            <button onclick="editDecision(${d.id})" class="text-blue-400 hover:text-blue-600"><i class="fa fa-edit"></i></button>
+                            <button onclick="deleteDecision(${d.id})" class="text-red-400 hover:text-red-600"><i class="fa fa-trash"></i></button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function deleteDecision(id) { if (!confirm('确定删除该决策？')) return; decisions = decisions.filter(d => d.id !== id); save(); renderList(); }
+
+        function editDecision(id) {
+            const d = decisions.find(x => x.id === id); if (!d) return;
+            document.getElementById('decTitle').value = d.title; document.getElementById('decDate').value = d.date;
+            document.getElementById('decType').value = d.type || '通用';
+            document.getElementById('decWhy').value = d.why || ''; document.getElementById('decWhat').value = d.what || '';
+            document.getElementById('decHow').value = d.how || ''; document.getElementById('decExpected').value = d.expected || '';
+            document.getElementById('decCycle').value = d.cycle; document.getElementById('decStatus').value = d.status;
+            decisions = decisions.filter(x => x.id !== id); showTab('add');
+        }
+
+        function clearDecisions() { if (confirm('确定清空所有决策记录？')) { decisions = []; save(); renderList(); } }
+
+        function renderStats() {
+            const total = decisions.length;
+            const doing = decisions.filter(d => d.status === '进行中').length;
+            const done = decisions.filter(d => d.status === '已完成').length;
+            const cancelled = decisions.filter(d => d.status === '已取消').length;
+            const reviewed = decisions.filter(d => d.reviewScore).length;
+            const avgScore = reviewed > 0 ? (decisions.filter(d => d.reviewScore).reduce((s, d) => s + d.reviewScore, 0) / reviewed).toFixed(1) : '-';
+            const avgCycle = done > 0 ? (decisions.filter(d => d.status === '已完成').reduce((s, d) => s + d.cycle, 0) / done).toFixed(1) : '-';
+            const successRate = done + cancelled > 0 ? (done / (done + cancelled) * 100).toFixed(1) : '-';
+            const chainCount = decisions.filter(d => d.parentId).length;
+
+            document.getElementById('statsCards').innerHTML = `
+                <div class="bg-blue-50 rounded-xl p-3 text-center"><div class="text-xs text-gray-500">总决策数</div><div class="text-xl font-bold text-blue-700">${total}</div></div>
+                <div class="bg-green-50 rounded-xl p-3 text-center"><div class="text-xs text-gray-500">成功率</div><div class="text-xl font-bold text-green-700">${successRate}%</div></div>
+                <div class="bg-purple-50 rounded-xl p-3 text-center"><div class="text-xs text-gray-500">平均评分</div><div class="text-xl font-bold text-purple-700">${avgScore}</div></div>
+                <div class="bg-amber-50 rounded-xl p-3 text-center"><div class="text-xs text-gray-500">关联决策</div><div class="text-xl font-bold text-amber-700">${chainCount}</div></div>
+            `;
+
+            const bar = document.getElementById('statusBar');
+            if (total === 0) { bar.innerHTML = '<div class="w-full bg-gray-200 h-6 text-xs text-center text-gray-400">暂无数据</div>'; }
+            else {
+                const pct = (v) => Math.round(v / total * 100);
+                bar.innerHTML = `${doing ? `<div class="bg-blue-500 h-6 flex items-center justify-center text-white text-xs font-medium" style="width:${pct(doing)}%">进行中 ${pct(doing)}%</div>` : ''}${done ? `<div class="bg-green-500 h-6 flex items-center justify-center text-white text-xs font-medium" style="width:${pct(done)}%">已完成 ${pct(done)}%</div>` : ''}${cancelled ? `<div class="bg-gray-400 h-6 flex items-center justify-center text-white text-xs font-medium" style="width:${pct(cancelled)}%">已取消 ${pct(cancelled)}%</div>` : ''}`;
+            }
+
+            const recent = document.getElementById('recentDecisions');
+            const sorted = [...decisions].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+            recent.innerHTML = sorted.length === 0 ? '<div class="text-gray-400 text-center py-4">暂无决策</div>' :
+                sorted.map(d => `<div class="flex items-center gap-2 p-2 bg-gray-50 rounded text-sm"><span class="w-2 h-2 rounded-full ${d.status === '已完成' ? 'bg-green-500' : d.status === '进行中' ? 'bg-blue-500' : 'bg-gray-400'}"></span><span class="flex-1">${d.title}</span><span class="text-xs text-gray-400">${d.date}</span>${d.reviewScore ? `<span class="text-xs font-bold ${d.reviewScore >= 4 ? 'text-green-600' : 'text-yellow-600'}">${d.reviewScore}分</span>` : ''}</div>`).join('');
+            renderCalendar(); updateReminderStatus();
+        }
+
+        function renderCalendar() {
+            const now = new Date(); const year = now.getFullYear(); const month = now.getMonth();
+            const firstDay = new Date(year, month, 1).getDay(); const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const monthNames = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+            const decisionDates = {}; const reviewDates = {};
+            decisions.forEach(d => {
+                if (d.date) { const dObj = new Date(d.date); if (dObj.getFullYear() === year && dObj.getMonth() === month) { const day = dObj.getDate(); if (!decisionDates[day]) decisionDates[day] = []; decisionDates[day].push(d); }
+                    const dDate = new Date(d.date);
+                    const remind7 = new Date(dDate); remind7.setDate(remind7.getDate() + 7);
+                    if (remind7.getFullYear() === year && remind7.getMonth() === month && d.status !== '已取消') { const day7 = remind7.getDate(); if (!reviewDates[day7]) reviewDates[day7] = []; reviewDates[day7].push({ d, type: '7天首次回顾' }); }
+                    const remind30 = new Date(dDate); remind30.setDate(remind30.getDate() + 30);
+                    if (remind30.getFullYear() === year && remind30.getMonth() === month && d.status !== '已取消') { const day30 = remind30.getDate(); if (!reviewDates[day30]) reviewDates[day30] = []; reviewDates[day30].push({ d, type: '30天最终复盘' }); }
+                }
+            });
+            let html = `<div class="text-center font-medium text-gray-700 mb-2">${year}年 ${monthNames[month]}</div><table class="w-full border-collapse"><thead><tr>`;
+            ['日','一','二','三','四','五','六'].forEach(d => html += `<th class="text-xs text-gray-400 py-1 w-8">${d}</th>`);
+            html += `</tr></thead><tbody><tr>`;
+            for (let i = 0; i < firstDay; i++) html += `<td class="p-1"></td>`;
+            for (let day = 1; day <= daysInMonth; day++) {
+                const isToday = day === now.getDate(); const hasDecision = decisionDates[day]; const hasReview = reviewDates[day];
+                let dotHtml = '';
+                if (hasReview) dotHtml += '<span class="inline-block w-1.5 h-1.5 rounded-full bg-red-500 mx-0.5"></span>';
+                if (hasDecision) dotHtml += '<span class="inline-block w-1.5 h-1.5 rounded-full bg-blue-500 mx-0.5"></span>';
+                const clickHandler = hasDecision || hasReview ? `onclick="showCalendarDayDetail(${day}, '${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}')"` : '';
+                html += `<td class="p-1 text-center ${clickHandler ? 'cursor-pointer hover:bg-gray-100 rounded' : ''}"><div class="text-xs ${isToday ? 'bg-teal-500 text-white rounded-full w-6 h-6 flex items-center justify-center mx-auto' : 'text-gray-700'}">${day}</div><div class="h-2 flex items-center justify-center">${dotHtml}</div></td>`;
+                if ((firstDay + day) % 7 === 0 && day < daysInMonth) html += `</tr><tr>`;
+            }
+            html += `</tr></tbody></table><div id="calendarDayDetail" class="mt-3 hidden text-xs"></div>`;
+            document.getElementById('calendarView').innerHTML = html;
+        }
+
+        function showCalendarDayDetail(day, dateStr) {
+            const detailEl = document.getElementById('calendarDayDetail');
+            const relatedDecisions = decisions.filter(d => d.date === dateStr);
+            const relatedReviews = [];
+            decisions.forEach(d => {
+                if (!d.date) return; const dDate = new Date(d.date);
+                const remind7 = new Date(dDate); remind7.setDate(remind7.getDate() + 7);
+                const remind30 = new Date(dDate); remind30.setDate(remind30.getDate() + 30);
+                if (remind7.toISOString().slice(0, 10) === dateStr && d.status !== '已取消') relatedReviews.push({ d, type: '7天首次回顾' });
+                if (remind30.toISOString().slice(0, 10) === dateStr && d.status !== '已取消') relatedReviews.push({ d, type: '30天最终复盘' });
+            });
+            let html = `<div class="bg-gray-50 rounded-lg p-3"><div class="font-medium text-gray-700 mb-2">${dateStr}</div>`;
+            if (relatedDecisions.length > 0) { html += `<div class="mb-2"><span class="text-blue-600 font-medium text-xs">本日决策：</span></div>`; relatedDecisions.forEach(d => html += `<div class="flex items-center gap-2 py-1 text-xs"><span class="w-1.5 h-1.5 rounded-full ${d.status === '已完成' ? 'bg-green-500' : d.status === '进行中' ? 'bg-blue-500' : 'bg-gray-400'}"></span>${d.title}</div>`); }
+            if (relatedReviews.length > 0) { html += `<div class="mt-2"><span class="text-red-600 font-medium text-xs">需回顾：</span></div>`; relatedReviews.forEach(r => html += `<div class="flex items-center gap-2 py-1 text-xs"><i class="fa fa-bell text-red-400"></i>${r.d.title} - ${r.type}</div>`); }
+            if (relatedDecisions.length === 0 && relatedReviews.length === 0) html += `<div class="text-gray-400 text-xs">无相关记录</div>`;
+            html += `</div>`; detailEl.classList.remove('hidden'); detailEl.innerHTML = html;
+        }
+
+        let reminderEnabled = JSON.parse(localStorage.getItem('decisionReminderEnabled') || 'false');
+        let reminderTimer = null;
+
+        function toggleReminder() {
+            const toggle = document.getElementById('reminderToggle');
+            if (!('Notification' in window)) { alert('您的浏览器不支持系统通知'); toggle.checked = false; return; }
+            if (toggle.checked) {
+                if (Notification.permission === 'default') { Notification.requestPermission().then(perm => { if (perm === 'granted') { reminderEnabled = true; localStorage.setItem('decisionReminderEnabled', 'true'); startReminderCheck(); } else toggle.checked = false; }); }
+                else if (Notification.permission === 'granted') { reminderEnabled = true; localStorage.setItem('decisionReminderEnabled', 'true'); startReminderCheck(); }
+                else { toggle.checked = false; alert('通知权限已被拒绝'); }
+            } else { reminderEnabled = false; localStorage.setItem('decisionReminderEnabled', 'false'); if (reminderTimer) clearInterval(reminderTimer); }
+        }
+
+        function startReminderCheck() { if (reminderTimer) clearInterval(reminderTimer); checkReminders(); reminderTimer = setInterval(checkReminders, 600000); }
+
+        function checkReminders() {
+            if (!reminderEnabled || Notification.permission !== 'granted') return;
+            const now = new Date(); const today = now.toISOString().slice(0, 10);
+            decisions.forEach(d => {
+                if (!d.date || d.status === '已取消') return;
+                const dDate = new Date(d.date); const diffDays = Math.floor((now - dDate) / (1000 * 60 * 60 * 24));
+                if (diffDays === 7 && !d._reminded7) { try { new Notification('决策回顾提醒', { body: `"${d.title}" 已过去7天，该做首次回顾了！\n决策日期：${d.date}` }); } catch(e) { new Notification('决策回顾提醒', { body: `"${d.title}" 已过去7天，该做首次回顾了！` }); } d._reminded7 = true; save(); }
+                if (diffDays === 30 && !d._reminded30) { try { new Notification('决策最终复盘提醒', { body: `"${d.title}" 已过去30天，建议做最终复盘！\n决策日期：${d.date}` }); } catch(e) { new Notification('决策最终复盘提醒', { body: `"${d.title}" 已过去30天，建议做最终复盘！` }); } d._reminded30 = true; save(); }
+            });
+            updateReminderStatus();
+        }
+
+        function updateReminderStatus() {
+            const el = document.getElementById('reminderStatus'); const now = new Date(); const pending7 = []; const pending30 = [];
+            decisions.forEach(d => { if (!d.date || d.status === '已取消') return; const dDate = new Date(d.date); const diffDays = Math.floor((now - dDate) / (1000 * 60 * 60 * 24)); if (diffDays >= 7 && diffDays < 30 && !d._reminded7) pending7.push(d); if (diffDays >= 30 && !d._reminded30) pending30.push(d); });
+            if (pending7.length === 0 && pending30.length === 0) { el.innerHTML = '<div class="text-green-600"><i class="fa fa-check-circle mr-1"></i>暂无待提醒的回顾</div>'; }
+            else { let html = ''; if (pending7.length > 0) { html += `<div class="mb-2"><span class="text-amber-600 font-medium text-xs"><i class="fa fa-bell mr-1"></i>7天回顾待提醒：</span></div>`; pending7.slice(0, 3).forEach(d => html += `<div class="text-xs text-gray-600 ml-4">- ${d.title}（${d.date}）</div>`); if (pending7.length > 3) html += `<div class="text-xs text-gray-400 ml-4">...还有${pending7.length - 3}条</div>`; }
+                if (pending30.length > 0) { html += `<div class="mt-2"><span class="text-red-600 font-medium text-xs"><i class="fa fa-bell mr-1"></i>30天复盘待提醒：</span></div>`; pending30.slice(0, 3).forEach(d => html += `<div class="text-xs text-gray-600 ml-4">- ${d.title}（${d.date}）</div>`); if (pending30.length > 3) html += `<div class="text-xs text-gray-400 ml-4">...还有${pending30.length - 3}条</div>`; } el.innerHTML = html; }
+        }
+
+        function populateReviewSelect() {
+            const sel = document.getElementById('reviewSelect');
+            const doneDecisions = decisions.filter(d => d.status === '已完成');
+            sel.innerHTML = doneDecisions.length === 0 ? '<option value="">暂无已完成决策</option>' : doneDecisions.map(d => `<option value="${d.id}">${d.title} (${d.date}) ${d.reviewScore ? `[已评分:${d.reviewScore}]` : ''}</option>`).join('');
+        }
+
+        function setReviewScore(s) { reviewScore = s; document.getElementById('scoreStars').innerHTML = [1,2,3,4,5].map(s2 => `<button onclick="setReviewScore(${s2})" class="star-btn w-10 h-10 rounded-full border text-lg ${s2 <= s ? 'bg-teal-500 text-white' : 'hover:bg-teal-100'}" data-score="${s2}">${s2}</button>`).join(''); }
+
+        function submitReview() {
+            const sel = document.getElementById('reviewSelect'); const id = parseInt(sel.value); const result = document.getElementById('reviewResult').value.trim();
+            if (!id || !reviewScore) { alert('请选择决策并评分'); return; }
+            const d = decisions.find(x => x.id === id); if (d) { d.reviewScore = reviewScore; d.reviewResult = result; }
+            save(); document.getElementById('reviewResult').value = ''; reviewScore = 0; setReviewScore(0);
+            alert('回溯评分已提交'); populateReviewSelect();
+        }
+
+        function renderExport() {
+            if (decisions.length === 0) { document.getElementById('exportPreview').textContent = '暂无决策记录'; return; }
+            const sorted = [...decisions].sort((a, b) => new Date(b.date) - new Date(a.date));
+            let md = `# 决策日志\n\n> 总决策：${decisions.length} | 导出时间：${new Date().toLocaleDateString('zh-CN')}\n\n`;
+            sorted.forEach((d, i) => {
+                md += `## ${i + 1}. ${d.title}\n\n- **日期：** ${d.date}\n- **状态：** ${d.status}\n- **类型：** ${d.type || '通用'}\n- **决策周期：** ${d.cycle}天\n`;
+                if (d.why) md += `- **背景：** ${d.why}\n`;
+                if (d.what) md += `- **方案：** ${d.what}\n`;
+                if (d.how) md += `- **执行：** ${d.how}\n`;
+                if (d.expected) md += `- **预期结果：** ${d.expected}\n`;
+                if (d.reviewScore) md += `- **回溯评分：** ${d.reviewScore}/5\n`;
+                if (d.reviewResult) md += `- **实际结果：** ${d.reviewResult}\n`;
+                if (d.parentId) { const parent = decisions.find(x => x.id === parseInt(d.parentId)); if (parent) md += `- **关联决策：** ${parent.title}\n`; }
+                md += `\n`;
+            });
+            md += `---\n*由决策记录追踪系统生成*\n`;
+            document.getElementById('exportPreview').textContent = md;
+        }
+
+        function copyExport() { copyToClipboard(document.getElementById('exportPreview').textContent, '已复制到剪贴板'); }
+
+        function copyToClipboard(text, msg) {
+            navigator.clipboard.writeText(text).then(() => addToast(msg)).catch(() => { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); addToast(msg); });
+        }
+
+        function addToast(msg) {
+            const el = document.createElement('div');
+            el.className = 'fixed bottom-6 right-6 bg-slate-800 text-white px-5 py-3 rounded-lg shadow-lg text-sm z-50';
+            el.textContent = msg; document.body.appendChild(el);
+            setTimeout(() => el.remove(), 2500);
+        }
+
+        document.getElementById('decDate').value = new Date().toISOString().slice(0, 10);
+        renderList();
+        document.getElementById('reminderToggle').checked = reminderEnabled;
+        if (reminderEnabled && Notification.permission === 'granted') startReminderCheck();
+    </script>
+</body>
+</html>

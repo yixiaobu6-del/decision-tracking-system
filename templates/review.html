@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>复盘决策 - {{ decision.title }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto px-4 py-8 max-w-3xl">
+        <nav class="mb-6">
+            <a href="/decision/{{ decision.id }}" class="text-blue-600 hover:underline">&larr; 返回详情</a>
+        </nav>
+        <h1 class="text-2xl font-bold mb-2">复盘决策</h1>
+        <p class="text-gray-500 mb-6">{{ decision.title }}</p>
+
+        <form method="POST" class="bg-white rounded-lg shadow p-6 space-y-4">
+            <div>
+                <label class="block text-gray-700 font-medium mb-1">实际结果</label>
+                <textarea name="actual_outcome" rows="3"
+                    class="w-full border border-gray-300 rounded p-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="描述决策实际产生的效果">{{ decision.actual_outcome or '' }}</textarea>
+            </div>
+
+            <div>
+                <label class="block text-gray-700 font-medium mb-1">复盘笔记</label>
+                <textarea name="review_notes" rows="4"
+                    class="w-full border border-gray-300 rounded p-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="复盘分析和思考">{{ decision.review_notes or '' }}</textarea>
+            </div>
+
+            <div>
+                <label class="block text-gray-700 font-medium mb-1">决策质量评分（1-10）</label>
+                <div class="flex items-center gap-2">
+                    <input type="range" name="quality_score" min="1" max="10"
+                        value="{{ decision.quality_score or 5 }}" class="flex-1"
+                        oninput="document.getElementById('scoreValue').textContent = this.value">
+                    <span id="scoreValue" class="text-2xl font-bold text-blue-600 w-8">{{ decision.quality_score or 5 }}</span>
+                </div>
+                <div class="flex justify-between text-xs text-gray-400 mt-1">
+                    <span>1 - 很差</span>
+                    <span>10 - 优秀</span>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-gray-700 font-medium mb-1">经验教训</label>
+                <textarea name="lessons_learned" rows="3"
+                    class="w-full border border-gray-300 rounded p-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="从这个决策中学到了什么">{{ decision.lessons_learned or '' }}</textarea>
+            </div>
+
+            <div class="flex gap-2">
+                <button type="submit"
+                    class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded transition duration-200">
+                    保存复盘
+                </button>
+                <a href="/decision/{{ decision.id }}"
+                    class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-2 rounded transition duration-200">
+                    取消
+                </a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

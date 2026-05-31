@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>录入决策 - 决策记录追踪系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto px-4 py-8 max-w-3xl">
+        <nav class="mb-6">
+            <a href="/" class="text-blue-600 hover:underline">&larr; 返回列表</a>
+        </nav>
+        <h1 class="text-2xl font-bold mb-6">录入新决策</h1>
+
+        <form method="POST" class="bg-white rounded-lg shadow p-6 space-y-4">
+            <div>
+                <label class="block text-gray-700 font-medium mb-1">决策标题 *</label>
+                <input type="text" name="title" required
+                    class="w-full border border-gray-300 rounded p-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="例如：选择新项目技术栈">
+            </div>
+
+            <div>
+                <label class="block text-gray-700 font-medium mb-1">决策背景</label>
+                <textarea name="context" rows="4"
+                    class="w-full border border-gray-300 rounded p-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="描述决策的背景、动机和约束条件"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-gray-700 font-medium mb-1">备选方案（每行一个）</label>
+                <textarea name="options" rows="4"
+                    class="w-full border border-gray-300 rounded p-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="方案A：描述&#10;方案B：描述&#10;方案C：描述"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-gray-700 font-medium mb-1">选择方案</label>
+                <input type="text" name="chosen_option"
+                    class="w-full border border-gray-300 rounded p-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="最终选择的方案">
+            </div>
+
+            <div>
+                <label class="block text-gray-700 font-medium mb-1">决策者</label>
+                <input type="text" name="decision_maker"
+                    class="w-full border border-gray-300 rounded p-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="谁做的决策">
+            </div>
+
+            <div>
+                <label class="block text-gray-700 font-medium mb-1">预期结果</label>
+                <textarea name="expected_outcome" rows="2"
+                    class="w-full border border-gray-300 rounded p-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="决策预期的效果"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-gray-700 font-medium mb-1">标签（逗号分隔）</label>
+                <input type="text" name="tags"
+                    class="w-full border border-gray-300 rounded p-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="技术, 架构, 团队">
+            </div>
+
+            <button type="submit"
+                class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded transition duration-200">
+                保存决策
+            </button>
+        </form>
+    </div>
+</body>
+</html>
